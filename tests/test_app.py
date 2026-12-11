@@ -5,8 +5,8 @@ from app import (
     StatusHistory,
     Ticket,
     User,
-    db,
     classify,
+    db,
     suggested_priority,
 )
 
@@ -19,14 +19,10 @@ def login(client, email, password="password123"):
     )
 
 
-def make_ticket(app, author_email="user@test.local", assignee_email=None):
+def make_ticket(app, author_email="user@example.com", assignee_email=None):
     with app.app_context():
         author = User.query.filter_by(email=author_email).first()
-        assignee = (
-            User.query.filter_by(email=assignee_email).first()
-            if assignee_email
-            else None
-        )
+        assignee = User.query.filter_by(email=assignee_email).first() if assignee_email else None
         ticket = Ticket(
             title="Test ticket",
             description="A sufficiently detailed test description",
@@ -62,7 +58,7 @@ def test_register_and_login(client):
         "/register",
         data={
             "name": "New User",
-            "email": "new@test.local",
+            "email": "new@example.com",
             "password": "password123",
             "confirm": "password123",
         },
@@ -77,7 +73,7 @@ def test_duplicate_registration_is_rejected(client, app):
         "/register",
         data={
             "name": "Duplicate",
-            "email": "USER@test.local",
+            "email": "USER@example.com",
             "password": "password123",
             "confirm": "password123",
         },
@@ -85,11 +81,11 @@ def test_duplicate_registration_is_rejected(client, app):
     )
     assert "уже существует".encode() in response.data
     with app.app_context():
-        assert User.query.filter_by(email="user@test.local").count() == 1
+        assert User.query.filter_by(email="user@example.com").count() == 1
 
 
 def test_employee_can_create_ticket(client, app):
-    login(client, "user@test.local")
+    login(client, "user@example.com")
     with app.app_context():
         category_id = Category.query.first().id
     response = client.post(
@@ -112,13 +108,13 @@ def test_employee_can_create_ticket(client, app):
 
 def test_employee_cannot_open_another_ticket(client, app):
     ticket_id = make_ticket(app)
-    login(client, "other@test.local")
+    login(client, "other@example.com")
     assert client.get(f"/tickets/{ticket_id}").status_code == 404
 
 
 def test_specialist_can_change_status_and_author_gets_notification(client, app):
     ticket_id = make_ticket(app)
-    login(client, "agent@test.local")
+    login(client, "agent@example.com")
     response = client.post(
         f"/tickets/{ticket_id}/status",
         data={"status": "in_progress"},
@@ -129,13 +125,13 @@ def test_specialist_can_change_status_and_author_gets_notification(client, app):
         ticket = db.session.get(Ticket, ticket_id)
         assert ticket.status == "in_progress"
         assert StatusHistory.query.filter_by(ticket_id=ticket_id).count() == 1
-        author = User.query.filter_by(email="user@test.local").one()
+        author = User.query.filter_by(email="user@example.com").one()
         assert Notification.query.filter_by(user_id=author.id, ticket_id=ticket_id).count() == 1
 
 
 def test_specialist_cannot_change_ticket_assigned_to_another_specialist(client, app):
-    ticket_id = make_ticket(app, assignee_email="admin@test.local")
-    login(client, "agent@test.local")
+    ticket_id = make_ticket(app, assignee_email="admin@example.com")
+    login(client, "agent@example.com")
     response = client.post(
         f"/tickets/{ticket_id}/status",
         data={"status": "closed"},
@@ -147,7 +143,7 @@ def test_specialist_cannot_change_ticket_assigned_to_another_specialist(client, 
 
 def test_specialist_can_comment_on_unassigned_ticket(client, app):
     ticket_id = make_ticket(app)
-    login(client, "agent@test.local")
+    login(client, "agent@example.com")
     response = client.post(
         f"/tickets/{ticket_id}/comment",
         data={"body": "Проверяю проблему"},
@@ -160,19 +156,19 @@ def test_specialist_can_comment_on_unassigned_ticket(client, app):
 
 def test_employee_cannot_assign_ticket(client, app):
     ticket_id = make_ticket(app)
-    login(client, "user@test.local")
+    login(client, "user@example.com")
     assert client.post(f"/tickets/{ticket_id}/assign", data={"assignee_id": "3"}).status_code == 403
 
 
 def test_admin_route_forbidden_for_employee(client):
-    login(client, "user@test.local")
+    login(client, "user@example.com")
     assert client.get("/admin").status_code == 403
 
 
 def test_last_admin_cannot_demote_own_account(client, app):
     with app.app_context():
-        admin_id = User.query.filter_by(email="admin@test.local").one().id
-    login(client, "admin@test.local")
+        admin_id = User.query.filter_by(email="admin@example.com").one().id
+    login(client, "admin@example.com")
     response = client.post(
         f"/admin/users/{admin_id}/role",
         data={"role": "employee"},
