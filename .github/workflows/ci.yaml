@@ -19,7 +19,7 @@ jobs:
       - name: Ruff format check
         run: ruff format --check app.py tests migrations
       - name: Unit and integration tests
-        run: pytest -q
+        run: python -m pytest -q
       - name: Security static analysis
         run: bandit -q -r app.py migrations
       - name: Dependency audit
