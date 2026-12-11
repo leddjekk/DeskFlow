@@ -1,0 +1,3 @@
+Flask-Migrate / Alembic migration repository for DeskFlow.
+Create a new migration with: flask --app app db migrate -m "description"
+Apply migrations with: flask --app app db upgrade

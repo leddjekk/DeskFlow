@@ -1,0 +1,25 @@
+name: DeskFlow Release
+on:
+  push:
+    tags:
+      - 'v*'
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install development dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements-dev.txt
+      - name: Lint and format
+        run: ruff check app.py tests migrations && ruff format --check app.py tests migrations
+      - name: Tests
+        run: pytest -q
+      - name: Security checks
+        run: bandit -q -r app.py migrations && pip-audit
+      - name: Build versioned image
+        run: docker build -t deskflow:${{ github.ref_name }} .

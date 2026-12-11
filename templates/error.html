@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<section class="empty"><div class="empty-icon">{{ code }}</div><h1>{{ message }}</h1><a class="btn primary" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('login') }}">Вернуться</a></section>{% endblock %}
